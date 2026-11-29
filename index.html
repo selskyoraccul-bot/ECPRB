@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>АРМ врача стационара</title>
+<title>Единная Цифровая Платформа РОБЛОКС</title>
 <style>
 :root{color-scheme:light;--bg:#fff;--pn:#f5f7f9;--tx:#2b3640;--mu:#7b8894;--ln:#e1e6ea;--gr:#eceff1;--d:#1a73c9;--m:#2196f3;--sel:#e3f0fc;--ch:#f4f6f8;--wn:#fbe6a6;--wt:#6d5300;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html,body{height:100%}
@@ -267,30 +267,35 @@ function autoRedraw(){
  window.scrollTo(0,y);if(sc)sc.scrollTop=st}
 var U=ls('mis_u',{}),O=ls('mis_o',[]),S=ls('mis_s',null),org=null,code=null,pend=null,scr=$('scr'),INV=ls('mis_inv',{}),REF=ls('mis_ref',{});
 var TG=/^[A-Za-z0-9_]{5,32}$/;
-var DEF_BOT='9133038484:AAHBlPvSnqMX0LnNmSWdO11VB4T3LvtFKeU';
-var BOT=DEF_BOT,CHATS=ls('mis_chat',{}),pollT=null,reqSeq=0,curNonce=null,curBotName=null;
-function tgApi(m,p,tok){var q='';if(p)q='?'+Object.keys(p).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(p[k])}).join('&');
- var u='https://api.telegram.org/bot'+(tok||BOT)+'/'+m+q;
- return new Promise(function(res,rej){var n=0,e=0;function attempt(promise,tag){promise.then(function(r){if(n)return;if(r.ok){n=1;res(r.json())}else{e++;if(e===2)rej(0)}},function(){e++;if(e===2)rej(0)})}attempt(fetch(u),'direct');attempt(fetch(u),'direct')})}
+var CHATS=ls('mis_chat',{}),pollT=null,reqSeq=0,curNonce=null,curBotName=null;
+function authTokenFor(t){try{return localStorage.getItem('mis_auth_'+t)||''}catch(x){return ''}}
+var AUTH_API='/api/telegram';
+function authApi(action,data){return fetch(AUTH_API+'/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{})}).then(function(r){return r.json().then(function(j){if(!r.ok||j.error)throw new Error(j.error||'Ошибка сервера');return j})})}
 function botErr(m){var rc=$('rc');if(!rc)return;
  rc.innerHTML='<div class="tg"><b>Telegram</b><br>'+e(m)+'</div>'}
-function botSend(t,chatId){tgApi('sendMessage',{chat_id:chatId,text:'РБ.МИС · код подтверждения: '+code}).then(function(r){
- if(r&&r.ok){var box=$('rc');if(box)box.innerHTML='<div class="tg"><b>Telegram</b><br>Код отправлен в Telegram — проверьте сообщения от бота @'+e(curBotName)+'.</div>';return}
- delete CHATS[t.toLowerCase()];sv('mis_chat',CHATS);botRequest(t)}).catch(function(x){delete CHATS[t.toLowerCase()];sv('mis_chat',CHATS);botRequest(t)})}
+function botSend(t,chatId){botRequest(t)}
 function botRequest(t){var box=$('rc');if(!box)return;var rid=++reqSeq;
  if(pollT){clearInterval(pollT);pollT=null}
- tgApi('getMe',null,BOT).then(function(g){
-  if(rid!==reqSeq)return;
-  if(!g||!g.ok)return botErr('Не удалось связаться с Telegram. Нажмите «Получить код» ещё раз.');
-  curBotName=g.result.username;
-  var pr=pendingRef();if(pr)try{localStorage.setItem('mis_pendingRef',pr)}catch(x){}
-  curNonce=String(Math.floor(100000+Math.random()*900000));
-  box.innerHTML='<div class="tg"><b>Telegram</b><br>Нажмите кнопку — бот пришлёт код в чат через пару секунд. Страницу не перезагружайте.<br><a class="bt" style="display:block;text-align:center;text-decoration:none" href="https://t.me/'+e(curBotName)+'?start='+curNonce+'" target="_blank" rel="noopener">Открыть бота и получить код</a><small style="display:block;margin-top:6px">Не сработало? Отправьте боту вручную: /start '+curNonce+'</small></div>';
-  var chk=function(){if(rid!==reqSeq)return;tgApi('getUpdates',{timeout:0}).then(function(r){if(rid!==reqSeq)return;if(!r||!r.ok)return;(r.result||[]).forEach(function(u){var m=u.message||u.edited_message;if(m&&m.text&&new RegExp('(?:^|[^0-9])'+curNonce+'(?:[^0-9]|$)').test(m.text)){reqSeq++;clearInterval(pollT);pollT=null;
-   var mu=((m.chat.username||m.from.username||'')+'').toLowerCase();
-   if(mu!==t){box.innerHTML='<div class="tg"><b>Telegram</b><br>'+(mu?'Вы нажали кнопку из аккаунта <b>@'+e(mu)+'</b>, а в поле указали <b>@'+e(t)+'</b>. Введите свой настоящий @username и получите код заново.':'В вашем Telegram не указан @username — задайте его в настройках Telegram (Настройки → Имя пользователя) и попробуйте снова.')+'</div>';return}
-   CHATS[t.toLowerCase()]=m.chat.id;sv('mis_chat',CHATS);U[pend.t]=pend.m;sv('mis_u',U);S=pend.t;sv('mis_s',S);code=null;var pr=ls('mis_pendingRef',null)||(pend&&pend.ref);pend=null;if(pr){refApply(S,pr);try{localStorage.removeItem('mis_pendingRef')}catch(x){}};cloudPull(orgs)}})}).catch(function(){})};
-  chk();pollT=setInterval(chk,2500)}).catch(function(x){if(rid===reqSeq)botErr('Не удалось связаться с Telegram. Нажмите «Получить код» ещё раз.')})}
+ var pr=pendingRef();if(pr)try{localStorage.setItem('mis_pendingRef',pr)}catch(x){}
+ authApi('start',{username:t}).then(function(r){
+  if(rid!==reqSeq)return;curNonce=r.nonce;curBotName=r.botUsername;
+  box.innerHTML='<div class="tg"><b>Подтверждение Telegram</b><br>Откройте бота и нажмите Start. Сервер проверит настоящий username вашего Telegram.<br><a class="bt" style="display:block;text-align:center;text-decoration:none" href="'+e(r.botUrl)+'" target="_blank" rel="noopener">Открыть бота и подтвердить</a><small style="display:block;margin-top:6px">Ожидаем подтверждение…</small></div>';
+  var chk=function(){if(rid!==reqSeq)return;authApi('status',{nonce:curNonce}).then(function(st){
+   if(rid!==reqSeq||!st.verified)return;
+   clearInterval(pollT);pollT=null;
+   var mu=(st.username||'').toLowerCase();
+   if(mu!==t){box.innerHTML='<div class="tg">Telegram подтвердил аккаунт @'+e(mu||'без username')+', но вы ввели @'+e(t)+'. Проверьте username и повторите.</div>';return}
+   authApi('complete',{nonce:curNonce,username:t,email:pend&&pend.m||'',refCode:localStorage.getItem('mis_pendingRef')||''}).then(function(done){
+    CHATS[t]=st.telegramId;sv('mis_chat',CHATS);try{localStorage.setItem('mis_auth_'+t,done.authToken)}catch(x){}U[pend.t]=pend.m;sv('mis_u',U);S=pend.t;sv('mis_s',S);
+    code=null;var ref=ls('mis_pendingRef',null)||(pend&&pend.ref);pend=null;
+    if(ref){refApply(S,ref);try{localStorage.removeItem('mis_pendingRef')}catch(x){}}
+    try{localStorage.setItem('mis_refcode_'+t,done.referralCode)}catch(x){}
+    cloudPull(orgs);
+   }).catch(function(x){botErr(x.message||'Не удалось создать аккаунт')});
+  }).catch(function(x){if(rid===reqSeq)botErr(x.message||'Ошибка проверки')})};
+  chk();pollT=setInterval(chk,2000);
+ }).catch(function(x){if(rid===reqSeq)botErr(x.message||'Не удалось начать проверку Telegram')});
+}
 function R(h,act){curAct=act||'';if(pollT){clearInterval(pollT);pollT=null}
  if(S&&S!==ADMIN&&(BAN[S.toLowerCase()]||!U[S])){var brs=BAN[S.toLowerCase()]&&BAN[S.toLowerCase()].rs;S=null;sv('mis_s',null);org=null;h='<div class="card"><h2>Доступ закрыт</h2><p>Аккаунт заблокирован или удалён администратором.</p>'+(brs?'<p class="sb">Причина: '+e(brs)+'</p>':'')+'<button class="bt" data-a="home">На главную</button></div>';act=''}
  var T=[['home','МЕНЮ']];
@@ -352,7 +357,7 @@ $('alt').onclick=function(ev){
  if(a==='mkb')return impMkb();if(a==='mkbr'){MKB=parseMkb(RAW);try{localStorage.removeItem('mis_mkb')}catch(x){}$('alt').innerHTML=setView();return}
  if(a==='shift'){org.shift=!org.shift;saveOrg();syncShift();$('alt').innerHTML=setView();return}
  if(a==='inv'){var tg=$('at').value.trim().replace(/^@/,'').toLowerCase();if(!TG.test(tg))return err('Укажите корректный Telegram','se');var c=mkInv(tg,org.n,$('ap').value.trim());var box=$('se');box.innerHTML='<div class="tg"><b>Инвайт-ссылка</b><br>Пришлите эту ссылку сотруднику: <a href="https://t.me/'+curBotName+'?start=inv_'+c+'" target="_blank" rel="noopener">https://t.me/'+curBotName+'?start=inv_'+c+'</a></div>';return}
-if(a==='ref'){var rl=refLink(S);var myRefs=REF[S]||[];var box=$('se');box.innerHTML='<div class="tg"><b>Моя реферальная ссылка</b><br>Пришлите другу: <a href="'+rl.bot+'" target="_blank" rel="noopener">'+rl.bot+'</a><br>Или на сайт: <a href="'+rl.site+'" target="_blank" rel="noopener">'+rl.site+'</a></div><div class="sb" style="margin-top:8px">Ваши рефералы ('+myRefs.length+'): '+(myRefs.length?myRefs.map(function(r){return'<b>@'+e(r)+'</b>'}).join(', '):'—')+'</div>';return}
+if(a==='ref'){var box=$('se');box.innerHTML='<div class="tg">Загружаем реферальную ссылку…</div>';authApi('referral',{username:S,authToken:authTokenFor(S)}).then(function(rr){var url=location.origin+'/?ref='+encodeURIComponent(rr.referralCode);var botUrl='https://t.me/'+e(rr.botUsername)+'?start=ref_'+encodeURIComponent(rr.referralCode);var myRefs=rr.referrals||[];box.innerHTML='<div class="tg"><b>Ваша персональная реферальная ссылка</b><br>Код: <b>'+e(rr.referralCode)+'</b><br><a href="'+url+'" target="_blank" rel="noopener">'+url+'</a><br><a href="'+botUrl+'" target="_blank" rel="noopener">Ссылка через Telegram</a></div><div class="sb" style="margin-top:8px">Подтверждённые рефералы ('+myRefs.length+'): '+(myRefs.length?myRefs.map(function(r){return'<b>@'+e(r)+'</b>'}).join(', '):'—')+'</div>'}).catch(function(x){box.innerHTML='<div class="tg">'+e(x.message||'Ошибка загрузки рефералов')+'</div>'});return}
  if(a==='del'){org.st.splice(+ev.target.dataset.i,1)}
  else{var t=$('at').value.trim().replace(/^@/,'').toLowerCase(),p=$('ap').value.trim();
   if(!TG.test(t))return err('Telegram: 5–32 символа, латиница, цифры и _','se');
